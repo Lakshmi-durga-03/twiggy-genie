@@ -1,6 +1,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { createHmac, randomUUID } from "crypto";
+import { pool } from "@/lib/db";
 
 export const runtime = "nodejs";
 
@@ -25,7 +26,6 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-
     const { diet, allergens, city, budget } = body;
 
     if (
@@ -61,7 +61,7 @@ export async function POST(request: NextRequest) {
 
     if (
       typeof budget !== "number" ||
-      !Number.isFinite(budget) ||
+      !Number.isSafeInteger(budget) ||
       budget <= 0
     ) {
       return NextResponse.json(
@@ -71,9 +71,17 @@ export async function POST(request: NextRequest) {
     }
 
     const now = Math.floor(Date.now() / 1000);
+    const userId = randomUUID();
+
+    // Save the user in Neon before generating the token.
+    await pool.query(
+      `INSERT INTO users (id, diet, allergens, city, budget)
+       VALUES ($1, $2, $3, $4, $5)`,
+      [userId, diet.toLowerCase(), allergens, city.trim(), budget]
+    );
 
     const payload = {
-      sub: randomUUID(),
+      sub: userId,
       diet: diet.toLowerCase(),
       allergens,
       city: city.trim(),
