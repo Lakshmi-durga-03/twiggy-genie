@@ -282,25 +282,26 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Mark confirmation as used.
-    await client.query(
-      `UPDATE confirmations
-       SET used_at = NOW()
-       WHERE id = $1 AND used_at IS NULL`,
-      [confirmation.id]
-    );
-
-    // Mark cart as ordered.
+   // Mark confirmation as used.
     const usedResult = await client.query(
         `UPDATE confirmations
         SET used_at = NOW()
-        WHERE id = $1 AND used_at IS NULL`,
+        WHERE id = $1 AND used_at IS NULL
+        RETURNING id`,
         [confirmation.id]
     );
 
-    if (usedResult.rowCount !== 1) {
+    if (usedResult.rows.length !== 1) {
         throw new Error("Confirmation could not be marked as used");
     }
+
+    // Mark cart as ordered.
+    await client.query(
+        `UPDATE carts
+        SET status = 'ordered', updated_at = NOW()
+        WHERE id = $1`,
+        [confirmation.cart_id]
+    );
 
     await client.query("COMMIT");
 
