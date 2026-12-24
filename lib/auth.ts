@@ -1,5 +1,4 @@
 import { createHmac, timingSafeEqual } from "crypto";
-import { NextRequest } from "next/server";
 
 export interface UserProfile {
   sub: string;
@@ -12,7 +11,7 @@ export interface UserProfile {
 }
 
 export function verifyToken(
-  request: NextRequest
+  request: Request
 ): UserProfile | null {
   try {
     const authorization = request.headers.get("authorization");
