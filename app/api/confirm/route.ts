@@ -50,8 +50,14 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const { confirmationId } = body as {
+  const {
+    confirmationId,
+    highValueConfirmed,
+    budgetConfirmed,
+  } = body as {
     confirmationId?: unknown;
+    highValueConfirmed?: unknown;
+    budgetConfirmed?: unknown;
   };
 
   if (
@@ -178,9 +184,9 @@ export async function POST(request: NextRequest) {
 
     // Recheck dietary and restaurant restrictions.
     const profileResult = await client.query(
-      `SELECT diet, allergens, city
-       FROM users
-       WHERE id = $1`,
+      `SELECT diet, allergens, city, budget
+      FROM users
+      WHERE id = $1`,
       [user.sub]
     );
 
@@ -254,6 +260,40 @@ export async function POST(request: NextRequest) {
         sum + Number(item.price) * Number(item.quantity),
       0
     );
+    if (
+      totalAmount > Number(profile.budget) &&
+      budgetConfirmed !== true
+    ) {
+      await client.query("ROLLBACK");
+
+      return NextResponse.json(
+        {
+          success: false,
+          message: "This order exceeds your saved budget. Please confirm separately.",
+          budgetConfirmationRequired: true,
+          totalAmount,
+          budget: Number(profile.budget),
+        },
+        { status: 409 }
+      );
+    }
+    if (
+      totalAmount > 2000 &&
+      highValueConfirmed !== true
+    ) {
+      await client.query("ROLLBACK");
+
+      return NextResponse.json(
+        {
+          success: false,
+          message:
+            "This order exceeds ₹2,000. Please confirm separately before placing it.",
+          highValueConfirmationRequired: true,
+          totalAmount,
+        },
+        { status: 409 }
+      );
+}
 
     // Create the order.
     const orderId = randomUUID();
