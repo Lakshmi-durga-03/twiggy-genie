@@ -260,8 +260,8 @@ export async function POST(request: NextRequest) {
 
     await client.query(
       `INSERT INTO orders
-         (id, user_id, cart_id, status, total_amount)
-       VALUES ($1, $2, $3, 'placed', $4)`,
+        (id, user_id, cart_id, status, total_amount, updated_at)
+        VALUES ($1, $2, $3, 'placed', $4, NOW())`,
       [orderId, user.sub, confirmation.cart_id, totalAmount]
     );
 
