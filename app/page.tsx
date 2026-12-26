@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 type Message = {
   role: "user" | "assistant";
@@ -60,6 +60,19 @@ export default function Home() {
     id?: string;
     status?: string;
   } | null>(null);
+  useEffect(() => {
+    const savedProfile = sessionStorage.getItem("twiggy_profile");
+
+    if (savedProfile) {
+      const profile = JSON.parse(savedProfile);
+
+      setToken(profile.token);
+      setDiet(profile.diet);
+      setAllergens(profile.allergens);
+      setCity(profile.city);
+      setBudget(String(profile.budget));
+    }
+  }, []);
 
   async function createProfile() {
     setLoading(true);
@@ -85,6 +98,17 @@ export default function Home() {
       if (!response.ok || !data.token) {
         throw new Error(data.message || data.error || "Could not create your profile.");
       }
+
+      sessionStorage.setItem(
+        "twiggy_profile",
+        JSON.stringify({
+          token: data.token,
+          diet,
+          allergens,
+          city: city.trim(),
+          budget: Number(budget),
+        })
+      );
 
       setToken(data.token);
       setNotice("Your profile is ready! You can start chatting.");
