@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { pool } from "@/lib/db";
 import { verifyToken } from "@/lib/auth";
+import { verifySession } from "@/lib/session";
 
 export const runtime = "nodejs";
 
@@ -17,15 +18,16 @@ const nextStatus: Record<string, string> = {
 
 // GET: Track orders and automatically advance their status.
 export async function GET(request: NextRequest) {
-  const user = verifyToken(request);
+  const sessionUser = await verifySession(request);
+  const bearerUser = sessionUser ? null : verifyToken(request);
+  const userId = sessionUser?.id ?? bearerUser?.sub;
 
-  if (!user) {
+  if (!userId) {
     return NextResponse.json(
       { success: false, message: "Unauthorized" },
       { status: 401 }
     );
   }
-
   const orderId = new URL(request.url).searchParams.get("orderId");
 
   const client = await pool.connect();
@@ -40,7 +42,7 @@ export async function GET(request: NextRequest) {
        WHERE user_id = $1
          AND ($2::text IS NULL OR id = $2)
        FOR UPDATE`,
-      [user.sub, orderId?.trim() || null]
+      [userId, orderId?.trim() || null]
     );
 
     if (orderId && lockedOrders.rows.length === 0) {
@@ -68,7 +70,7 @@ export async function GET(request: NextRequest) {
           `UPDATE orders
            SET status = $1, updated_at = NOW()
            WHERE id = $2 AND user_id = $3`,
-          [next, order.id, user.sub]
+          [next, order.id, userId]
         );
       }
     }
@@ -88,7 +90,7 @@ export async function GET(request: NextRequest) {
          AND ($2::text IS NULL OR o.id = $2)
        GROUP BY o.id
        ORDER BY o.created_at DESC`,
-      [user.sub, orderId?.trim() || null]
+      [userId, orderId?.trim() || null]
     );
 
     await client.query("COMMIT");
@@ -112,9 +114,11 @@ export async function GET(request: NextRequest) {
 
 // PATCH: Cancel an eligible order belonging to the authenticated user.
 export async function PATCH(request: NextRequest) {
-  const user = verifyToken(request);
+  const sessionUser = await verifySession(request);
+  const bearerUser = sessionUser ? null : verifyToken(request);
+  const userId = sessionUser?.id ?? bearerUser?.sub;
 
-  if (!user) {
+  if (!userId) {
     return NextResponse.json(
       { success: false, message: "Unauthorized" },
       { status: 401 }
@@ -154,7 +158,7 @@ export async function PATCH(request: NextRequest) {
        FROM orders
        WHERE id = $1 AND user_id = $2
        FOR UPDATE`,
-      [body.orderId.trim(), user.sub]
+      [body.orderId.trim(), userId]
     );
 
     if (result.rows.length === 0) {
@@ -185,7 +189,7 @@ export async function PATCH(request: NextRequest) {
       `UPDATE orders
        SET status = 'cancelled', updated_at = NOW()
        WHERE id = $1 AND user_id = $2`,
-      [order.id, user.sub]
+      [order.id, userId]
     );
 
     await client.query(

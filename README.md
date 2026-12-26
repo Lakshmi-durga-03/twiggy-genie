@@ -1,36 +1,89 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 🍽️ Twiggy Genie
+
+**AI-Powered Food Ordering Assistant**
+
+Twiggy Genie is an AI-powered food ordering application that helps users discover restaurants, explore menus, manage their cart, place orders, and track deliveries through a conversational interface.
+
+## Features
+
+- User registration and login
+- User profile and food preference management
+- Restaurant discovery
+- Menu browsing
+- Dietary and allergen-based filtering
+- Budget-aware food recommendations
+- Add items to cart and view cart
+- Order preview and confirmation
+- Order placement
+- Order tracking
+- Order cancellation
+
+## Technology Stack
+
+- **Frontend:** Next.js, React, TypeScript
+- **Backend:** Next.js API Routes
+- **Database:** Neon PostgreSQL
+- **AI:** Google Gemini API
+- **Integration:** Model Context Protocol (MCP)
+- **Deployment:** Vercel
+
+## MCP Tools
+
+Twiggy Genie uses eight MCP tools:
+
+1. `search_restaurants`
+2. `get_menu`
+3. `add_to_cart`
+4. `view_cart`
+5. `preview_order`
+6. `place_order`
+7. `track_order`
+8. `cancel_order`
 
 ## Getting Started
 
-First, run the development server:
+### Prerequisites
+
+- Node.js
+- npm
+- PostgreSQL database (Neon)
+- Google Gemini API key
+
+### Installation
+
+Clone the repository:
+
+```bash
+git clone https://github.com/Lakshmi-durga-03/twiggy-genie.git
+cd twiggy-genie
+```
+
+Install dependencies:
+
+```bash
+npm install
+```
+
+### Environment Variables
+
+Create a `.env.local` file in the project root and configure the required environment variables.
+
+Refer to the environment variable names used in the project source code. Do not commit API keys, database credentials, or authentication secrets.
+
+### Run the Development Server
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Project Deployment
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The application is deployed using Vercel.
 
-## Learn More
+**Live Application:** https://twiggy-genie-pi-six.vercel.app
 
-To learn more about Next.js, take a look at the following resources:
+## Repository
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+**GitHub:** https://github.com/Lakshmi-durga-03/twiggy-genie

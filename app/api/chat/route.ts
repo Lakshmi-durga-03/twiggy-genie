@@ -1,7 +1,8 @@
-
+﻿
 import { NextRequest, NextResponse } from "next/server";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { verifySession, createMcpToken } from "@/lib/session";
 
 export const runtime = "nodejs";
 
@@ -9,6 +10,7 @@ type ChatMessage = {
   role: "user" | "assistant";
   content: string;
 };
+
 
 const SYSTEM_PROMPT = `
 You are Twiggy Genie, a helpful food-ordering assistant.
@@ -22,11 +24,21 @@ RULES:
 6. Before ordering, call preview_order and show the user every item, quantity and the total.
 7. Always wait for the user's explicit confirmation before calling place_order.
 8. If the total exceeds the saved budget, explain this and ask for confirmation.
-9. If the total exceeds ₹2,000, ask for a separate explicit confirmation.
+9. If the total exceeds â‚¹2,000, ask for a separate explicit confirmation.
 10. Never claim an order was placed unless place_order succeeds.
 11. Do not invent restaurant, menu, price or order information.
 12. Keep replies clear and concise.
+
+TOOL SELECTION:
+13. When the user asks for a menu of a restaurant already identified in the conversation, call get_menu directly using its restaurant ID if available. Do not call search_restaurants again.
+14. When the user refers to a previously selected restaurant, reuse its identity instead of searching again.
+15. For a restaurant discovery request, call search_restaurants once using the user's original location, cuisine, and search query.
+16. If search_restaurants succeeds and returns restaurants, use those results to answer. Do not call search_restaurants again in the same request.
+17. Do not retry a successful restaurant search with shorter, broader, or empty arguments.
+18. Only retry a restaurant search if the previous call failed or returned an error.
+19. Do not repeat a successful tool call unless new information or a failed result requires it.
 `;
+
 
 function cleanSchema(schema: unknown): Record<string, unknown> {
   if (!schema || typeof schema !== "object") {
@@ -128,11 +140,27 @@ function extractPreviewOrder(result: {
 }
 
 export async function POST(request: NextRequest) {
+  const requestStart = performance.now();
   let client: Client | null = null;
 
   try {
     const apiKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY;
-    const token = request.headers.get("authorization");
+
+    const sessionStart = performance.now();
+    const user = await verifySession(request);
+
+    console.log(
+      `[CHAT TIMING] Session verification: ${(performance.now() - sessionStart).toFixed(2)} ms`
+    );
+
+    if (!user) {
+      return NextResponse.json(
+        { error: "Please log in to continue." },
+        { status: 401 }
+      );
+    }
+
+    const token = `Bearer ${createMcpToken(user)}`;
 
     if (!apiKey) {
       return NextResponse.json(
@@ -198,9 +226,19 @@ export async function POST(request: NextRequest) {
       }
     );
 
+    const mcpConnectStart = performance.now();
     await client.connect(transport);
 
+    console.log(
+      `[CHAT TIMING] MCP connection: ${(performance.now() - mcpConnectStart).toFixed(2)} ms`
+    );
+
+    const toolsStart = performance.now();
     const mcpTools = await client.listTools();
+
+    console.log(
+      `[CHAT TIMING] MCP tool listing: ${(performance.now() - toolsStart).toFixed(2)} ms`
+    );
 
     const functionDeclarations = mcpTools.tools
     .filter((tool) => tool.name !== "place_order")
@@ -215,6 +253,15 @@ export async function POST(request: NextRequest) {
       parts: [{ text: message.content }],
     }));
 
+    console.log("[CHAT DIAGNOSTICS]", {
+      messageCount: messages.length,
+      historyCharacters: messages.reduce(
+        (total, message) => total + message.content.length,
+        0
+      ),
+      toolCount: functionDeclarations.length,
+    });
+
     const toolCalls: {
       name: string;
       arguments: unknown;
@@ -227,6 +274,7 @@ export async function POST(request: NextRequest) {
 
     // Allow a maximum of six rounds of model/tool interaction.
     for (let round = 0; round < 6; round++) {
+      const geminiStart = performance.now();
       const geminiResponse = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`,
         {
@@ -261,8 +309,10 @@ export async function POST(request: NextRequest) {
       }
 
       const data = await geminiResponse.json();
+      console.log(
+        `[CHAT TIMING] Gemini round ${round + 1}: ${(performance.now() - geminiStart).toFixed(2)} ms`
+      );
       const modelContent = data.candidates?.[0]?.content;
-
       if (!modelContent?.parts) {
         throw new Error("Gemini returned an empty response.");
       }
@@ -278,7 +328,9 @@ export async function POST(request: NextRequest) {
           .filter((part: { text?: string }) => part.text)
           .map((part: { text: string }) => part.text)
           .join("\n");
-
+        console.log(
+          `[CHAT TIMING] Total request: ${(performance.now() - requestStart).toFixed(2)} ms`
+        );
         return NextResponse.json({
         success: true,
         reply,
@@ -288,11 +340,14 @@ export async function POST(request: NextRequest) {
             }
 
       const functionResponses = [];
-
       for (const part of functionCalls) {
         const functionCall = part.functionCall;
         const name = functionCall.name as string;
         const args = (functionCall.args ?? {}) as Record<string, unknown>;
+        console.log("[CHAT TOOL CALL]", {
+          name,
+          arguments: args,
+        });
 
         let result: unknown;
 
@@ -305,10 +360,16 @@ export async function POST(request: NextRequest) {
             "Direct order placement is disabled. The user must confirm through the order confirmation interface.",
         };
         } else {
-        result = await client.callTool({
+          const toolStart = performance.now();
+
+          result = await client.callTool({
             name,
             arguments: args,
-        });
+          });
+
+          console.log(
+            `[CHAT TIMING] MCP tool ${name}: ${(performance.now() - toolStart).toFixed(2)} ms`
+          );
         }
 
         const toolResult = result as {
@@ -324,7 +385,6 @@ export async function POST(request: NextRequest) {
             .map((item) => item.text ?? ""),
           structuredContent: toolResult.structuredContent,
         };
-
         if (name === "preview_order" && !toolResult.isError) {
         pendingConfirmation = extractPreviewOrder(toolResult);
         }

@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { randomUUID, createHash } from "crypto";
 import { pool } from "@/lib/db";
 import { verifyToken } from "@/lib/auth";
+import { verifySession } from "@/lib/session";
 
 export const runtime = "nodejs";
 
@@ -23,9 +24,11 @@ function createCartHash(
 }
 
 export async function GET(request: NextRequest) {
-  const user = verifyToken(request);
+  const sessionUser = await verifySession(request);
+  const bearerUser = sessionUser ? null : verifyToken(request);
+  const userId = sessionUser?.id ?? bearerUser?.sub;
 
-  if (!user) {
+  if (!userId) {
     return NextResponse.json(
       { success: false, message: "Unauthorized" },
       { status: 401 }
@@ -39,7 +42,7 @@ export async function GET(request: NextRequest) {
        WHERE user_id = $1 AND status = 'active'
        ORDER BY created_at DESC
        LIMIT 1`,
-      [user.sub]
+      [userId]
     );
 
     let cart = cartResult.rows[0];
@@ -51,7 +54,7 @@ export async function GET(request: NextRequest) {
         `INSERT INTO carts (id, user_id)
          VALUES ($1, $2)
          RETURNING id, status, created_at, updated_at`,
-        [cartId, user.sub]
+        [cartId, userId]
       );
 
       cart = newCart.rows[0];
@@ -101,7 +104,11 @@ export async function GET(request: NextRequest) {
 
 
 export async function POST(request: NextRequest) {
-  const tokenUser = verifyToken(request);
+  const sessionUser = await verifySession(request);
+  const bearerUser = sessionUser ? null : verifyToken(request);
+  const tokenUser = sessionUser
+    ? { sub: sessionUser.id }
+    : bearerUser;
 
   if (!tokenUser) {
     return NextResponse.json(

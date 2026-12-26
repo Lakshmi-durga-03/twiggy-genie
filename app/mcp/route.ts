@@ -53,12 +53,27 @@ export async function POST(request: Request) {
               OR name ILIKE '%' || $3 || '%'
               OR cuisine ILIKE '%' || $3 || '%'
             )
+            AND EXISTS (
+              SELECT 1
+              FROM dishes d
+              JOIN users u ON u.id = $4
+              WHERE d.restaurant_id = restaurants.id
+                AND NOT (
+                  d.allergens && COALESCE(u.allergens, ARRAY[]::text[])
+                )
+                AND (
+                  u.diet = 'nonveg'
+                  OR (u.diet = 'veg' AND d.veg_type = 'veg')
+                  OR (u.diet = 'jain' AND d.jain_friendly = TRUE)
+                )
+            )
           ORDER BY rating DESC
           LIMIT 10`,
           [
             user.city,
             cuisine?.trim() || null,
             query?.trim() || null,
+            user.sub,
           ]
         );
 
@@ -529,7 +544,11 @@ server.registerTool(
         }],
       };
     } catch (error) {
-      console.error("MCP get_menu failed:", error);
+        console.error("MCP get_menu failed:", error);
+        console.error(
+        "[MCP get_menu ERROR DETAILS]",
+        error instanceof Error ? error.stack : error
+      );
 
       return {
         content: [{

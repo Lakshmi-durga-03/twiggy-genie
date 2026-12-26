@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { randomUUID, createHash } from "crypto";
 import { pool } from "@/lib/db";
 import { verifyToken } from "@/lib/auth";
+import { verifySession } from "@/lib/session";
 
 export const runtime = "nodejs";
 
@@ -23,9 +24,12 @@ function createCartHash(
 }
 
 export async function POST(request: NextRequest) {
-  const user = verifyToken(request);
+  const sessionUser = await verifySession(request);
+  const bearerUser = sessionUser ? null : verifyToken(request);
 
-  if (!user) {
+  const userId = sessionUser?.id ?? bearerUser?.sub;
+
+  if (!userId) {
     return NextResponse.json(
       { success: false, message: "Unauthorized" },
       { status: 401 }
@@ -81,7 +85,7 @@ export async function POST(request: NextRequest) {
        FROM confirmations
        WHERE id = $1 AND user_id = $2
        FOR UPDATE`,
-      [confirmationId.trim(), user.sub]
+      [confirmationId.trim(), userId]
     );
 
     if (confirmationResult.rows.length === 0) {
@@ -126,7 +130,7 @@ export async function POST(request: NextRequest) {
        FROM carts
        WHERE id = $1 AND user_id = $2
        FOR UPDATE`,
-      [confirmation.cart_id, user.sub]
+      [confirmation.cart_id, userId]
     );
 
     if (
@@ -187,7 +191,7 @@ export async function POST(request: NextRequest) {
       `SELECT diet, allergens, city, budget
       FROM users
       WHERE id = $1`,
-      [user.sub]
+      [userId]
     );
 
     if (profileResult.rows.length === 0) {
@@ -302,7 +306,7 @@ export async function POST(request: NextRequest) {
       `INSERT INTO orders
         (id, user_id, cart_id, status, total_amount, updated_at)
         VALUES ($1, $2, $3, 'placed', $4, NOW())`,
-      [orderId, user.sub, confirmation.cart_id, totalAmount]
+      [orderId, userId, confirmation.cart_id, totalAmount]
     );
 
     // Save order items.

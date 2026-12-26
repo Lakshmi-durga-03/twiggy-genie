@@ -43,3 +43,5 @@ next-env.d.ts
 .vercel/
 .env*
 !.env.example
+# Local backup files
+route.backup.txt
