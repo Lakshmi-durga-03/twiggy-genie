@@ -1,4 +1,4 @@
-﻿# ðŸ½ï¸ Twiggy Genie
+# Twiggy Genie
 
 **AI-Powered Food Ordering Assistant**
 
