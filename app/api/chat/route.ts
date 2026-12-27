@@ -138,6 +138,45 @@ function extractPreviewOrder(result: {
     items: preview.items,
   };
 }
+async function fetchGeminiWithRetry(
+  url: string,
+  options: RequestInit
+): Promise<Response> {
+  const maxAttempts = 3;
+  const retryableStatuses = [429, 500, 502, 503, 504];
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      const response = await fetch(url, options);
+
+      if (
+        response.ok ||
+        !retryableStatuses.includes(response.status) ||
+        attempt === maxAttempts
+      ) {
+        return response;
+      }
+
+      console.warn(
+        `Gemini returned ${response.status}. Retrying (${attempt}/${maxAttempts - 1})...`
+      );
+    } catch (error) {
+      if (attempt === maxAttempts) {
+        throw error;
+      }
+
+      console.warn(
+        `Gemini network request failed. Retrying (${attempt}/${maxAttempts - 1})...`
+      );
+    }
+
+    await new Promise((resolve) =>
+      setTimeout(resolve, 500 * attempt)
+    );
+  }
+
+  throw new Error("Gemini request failed after retries.");
+}
 
 export async function POST(request: NextRequest) {
   const requestStart = performance.now();
@@ -275,7 +314,7 @@ export async function POST(request: NextRequest) {
     // Allow a maximum of six rounds of model/tool interaction.
     for (let round = 0; round < 6; round++) {
       const geminiStart = performance.now();
-      const geminiResponse = await fetch(
+      const geminiResponse = await fetchGeminiWithRetry(
         `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`,
         {
           method: "POST",
