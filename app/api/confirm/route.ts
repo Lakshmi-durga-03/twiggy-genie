@@ -242,7 +242,24 @@ export async function POST(request: NextRequest) {
           { status: 403 }
         );
       }
+      const restrictedAllergens: string[] = profile.allergens ?? [];
+      const dishAllergens: string[] = item.allergens ?? [];
 
+      if (
+        restrictedAllergens.length > 0 &&
+        dishAllergens.length === 0
+      ) {
+        await client.query("ROLLBACK");
+
+        return NextResponse.json(
+          {
+            success: false,
+            message:
+              "Allergen information is unavailable for a dish in your cart. It cannot be ordered safely.",
+          },
+          { status: 403 }
+        );
+      }
       const conflicts = (profile.allergens || []).filter(
         (allergen: string) =>
           (item.allergens || []).includes(allergen)
