@@ -1,4 +1,4 @@
-# 🍽️ Twiggy Genie
+﻿# ðŸ½ï¸ Twiggy Genie
 
 **AI-Powered Food Ordering Assistant**
 
@@ -87,3 +87,55 @@ The application is deployed using Vercel.
 ## Repository
 
 **GitHub:** https://github.com/Lakshmi-durga-03/twiggy-genie
+## Environment Configuration
+
+Copy `.env.example` to `.env.local` and provide your own configuration values.
+
+Required variables:
+- `DATABASE_URL`
+- `AUTH_SECRET`
+- `GOOGLE_GENERATIVE_AI_API_KEY`
+- `TWIGGY_MCP_URL`
+- `TWIGGY_TEST_TOKEN` (only when using the evaluation token workflow)
+- `NODE_ENV`
+
+Never commit `.env.local` or real credentials.
+
+## Evaluator Test Access
+
+No shared test credentials are published in this repository.
+
+Evaluators can create their own account using the application registration page and then log in to explore the features. The MCP evaluation token can be generated through the documented token endpoint using the required profile information.
+
+## Feature Status
+
+| Feature | Status |
+|---|---|
+| User registration and login | Implemented |
+| User profile and preferences | Implemented |
+| Restaurant discovery and menu browsing | Implemented |
+| Cart management | Implemented |
+| Order preview and confirmation | Implemented |
+| Order placement, tracking and cancellation | Implemented |
+| MCP server with eight tools | Implemented |
+| Production deployment | Deployed |
+| Full hidden-test coverage | Not verified |
+| Real MCP client compatibility | Further validation needed |
+
+## Evaluation Results
+
+The project includes evaluation scripts and reports under `scripts/`.
+
+- Defined intents: 40
+- Unique intents evaluated: 25
+- API completions: 25/25 (100%)
+- Average tool calls: 3.92
+- Average latency: 15,607 ms
+
+These figures measure API completion, not complete behavioral correctness or hidden-test success.
+
+## AI Usage Log
+
+- Google Gemini API: AI-powered conversational food-ordering functionality.
+- MCP: Integration between AI assistants and food-ordering tools.
+- AI assistance: Used during development for implementation support, debugging, documentation and evaluation preparation.
