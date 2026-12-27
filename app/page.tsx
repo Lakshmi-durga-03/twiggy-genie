@@ -294,7 +294,7 @@ export default function Home() {
         <div className="mx-auto flex max-w-7xl items-center justify-between">
           <div>
             <h1 className="text-2xl font-bold text-orange-600">
-              ðŸ½ï¸ Twiggy Genie
+              🍽️ Twiggy Genie
             </h1>
             <p className="text-sm text-slate-500">
               Your AI-powered food ordering assistant
