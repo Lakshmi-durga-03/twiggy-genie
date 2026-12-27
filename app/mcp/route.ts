@@ -286,6 +286,12 @@ server.registerTool(
       const userAllergens: string[] = profile.allergens || [];
       const dishAllergens: string[] = dish.allergens || [];
 
+      if (userAllergens.length > 0 && dishAllergens.length === 0) {
+        throw new Error(
+          "Allergen information is unavailable for this dish. It cannot be added to your cart."
+        );
+      }
+
       const conflicts = userAllergens.filter(
         (allergen) => dishAllergens.includes(allergen)
       );
@@ -517,6 +523,10 @@ server.registerTool(
              allergens && $4::text[]
            )
            AND (
+            cardinality($4::text[]) = 0
+            OR cardinality(allergens) > 0
+           )
+           AND (
              $5::text = 'nonveg'
              OR ($5::text = 'veg' AND veg_type = 'veg')
              OR ($5::text = 'eggetarian' AND veg_type IN ('veg', 'egg'))
@@ -680,6 +690,11 @@ server.registerTool(
 
         const dishAllergens = item.allergens ?? [];
         const restrictedAllergens = profile.allergens ?? [];
+        if (restrictedAllergens.length > 0 && dishAllergens.length === 0) {
+          throw new Error(
+            `${item.name} has no allergen information and cannot be ordered safely`
+          );
+        }
 
         if (
           dishAllergens.some((allergen: string) =>
@@ -934,6 +949,11 @@ server.registerTool(
 
         const dishAllergens = item.allergens ?? [];
         const restrictedAllergens = profile.allergens ?? [];
+        if (restrictedAllergens.length > 0 && dishAllergens.length === 0) {
+          throw new Error(
+            `${item.name} has no allergen information and cannot be ordered safely`
+          );
+        }
 
         if (
           dishAllergens.some((allergen: string) =>
