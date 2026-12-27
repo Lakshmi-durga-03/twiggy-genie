@@ -242,3 +242,17 @@ Source code:
 https://github.com/Lakshmi-durga-03/twiggy-genie
 
 Sensitive configuration values are maintained through environment variables and should not be committed to the public repository.
+
+### Architecture Diagram
+
+``mermaid
+flowchart TD
+    A[User] --> B[Next.js Frontend]
+    B --> C[Next.js API Routes]
+    C --> D[Gemini API]
+    D --> E[MCP Client]
+    E --> F[MCP Server]
+    F --> G[Authentication and Validation]
+    G --> H[PostgreSQL - Neon]
+    H --> F
+``
