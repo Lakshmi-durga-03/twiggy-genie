@@ -5,6 +5,10 @@ import { verifyToken } from "@/lib/auth";
 import { z } from "zod";
 import { pool } from "@/lib/db";
 import { randomUUID, createHash } from "crypto";
+import {
+  placeOrder,
+  PlaceOrderError,
+} from "@/lib/place-order";
 
 export const runtime = "nodejs";
 
@@ -802,257 +806,65 @@ server.registerTool(
       "Place an order using a valid confirmation ID returned by preview_order. The confirmation must belong to the authenticated user, be unused and unexpired, and the cart must remain unchanged.",
     inputSchema: {
       confirmationId: z.string().uuid(),
+      budgetConfirmed: z.boolean().optional(),
       highValueConfirmed: z.boolean().optional(),
     },
   },
-  async ({ confirmationId, highValueConfirmed }) => {
-    const client = await pool.connect();
-    let transactionStarted = false;
-
+  async ({
+    confirmationId,
+    budgetConfirmed,
+    highValueConfirmed,
+  }) => {
     try {
-      await client.query("BEGIN");
-      transactionStarted = true;
-
-      const profileResult = await client.query(
-        `SELECT diet, allergens, city, budget
-         FROM users
-         WHERE id = $1
-         FOR UPDATE`,
-        [user.sub]
-      );
-
-      if (profileResult.rows.length === 0) {
-        throw new Error("User profile not found");
-      }
-
-      const profile = profileResult.rows[0];
-
-
-      const confirmationResult = await client.query(
-        `SELECT id, cart_id, cart_hash, expires_at, used_at
-         FROM confirmations
-         WHERE id = $1 AND user_id = $2
-         FOR UPDATE`,
-        [confirmationId, user.sub]
-      );
-
-      if (confirmationResult.rows.length === 0) {
-        throw new Error("Invalid confirmation ID");
-      }
-
-      const confirmation = confirmationResult.rows[0];
-
-      if (confirmation.used_at) {
-        throw new Error("Confirmation has already been used");
-      }
-
-      if (new Date(confirmation.expires_at).getTime() <= Date.now()) {
-        throw new Error("Confirmation has expired");
-      }
-
-      const cartResult = await client.query(
-        `SELECT id
-         FROM carts
-         WHERE id = $1
-           AND user_id = $2
-           AND status = 'active'
-         FOR UPDATE`,
-        [confirmation.cart_id, user.sub]
-      );
-
-      if (cartResult.rows.length === 0) {
-        throw new Error("Active cart not found");
-      }
-
-      
-
-      const itemsResult = await client.query(
-        `SELECT
-           ci.dish_id,
-           ci.quantity,
-           d.name,
-           d.veg_type,
-           d.jain_friendly,
-           d.allergens,
-           d.price,
-           r.name AS restaurant_name,
-           r.city AS restaurant_city,
-           r.is_open
-         FROM cart_items ci
-         JOIN dishes d ON d.id = ci.dish_id
-         JOIN restaurants r ON r.id = d.restaurant_id
-         WHERE ci.cart_id = $1
-         ORDER BY ci.dish_id`,
-        [confirmation.cart_id]
-      );
-
-      const items = itemsResult.rows;
-
-      if (items.length === 0) {
-        throw new Error("Your cart is empty");
-      }
-
-      const normalizedItems = items
-        .map((item: {
-          dish_id: string;
-          quantity: number;
-          price: number;
-        }) => ({
-          dish_id: item.dish_id,
-          quantity: Number(item.quantity),
-          price: Number(item.price),
-        }))
-        .sort((a, b) => a.dish_id.localeCompare(b.dish_id));
-
-      const currentCartHash = createHash("sha256")
-        .update(JSON.stringify(normalizedItems))
-        .digest("hex");
-
-      if (currentCartHash !== confirmation.cart_hash) {
-        throw new Error(
-          "Cart has changed. Please preview and confirm again."
-        );
-      }
-
-      for (const item of items) {
-        if (!item.is_open) {
-          throw new Error(`${item.restaurant_name} is currently closed`);
-        }
-
-        if (
-          item.restaurant_city.toLowerCase() !==
-          profile.city.toLowerCase()
-        ) {
-          throw new Error(`${item.restaurant_name} is outside your city`);
-        }
-
-        if (
-          profile.diet === "veg" &&
-          item.veg_type !== "veg"
-        ) {
-          throw new Error(`${item.name} does not match your diet`);
-        }
-
-        if (
-          profile.diet === "eggetarian" &&
-          !["veg", "egg"].includes(item.veg_type)
-        ) {
-          throw new Error(`${item.name} does not match your diet`);
-        }
-
-        if (
-          profile.diet === "jain" &&
-          !item.jain_friendly
-        ) {
-          throw new Error(`${item.name} is not Jain-friendly`);
-        }
-
-        const dishAllergens = item.allergens ?? [];
-        const restrictedAllergens = profile.allergens ?? [];
-        if (restrictedAllergens.length > 0 && dishAllergens.length === 0) {
-          throw new Error(
-            `${item.name} has no allergen information and cannot be ordered safely`
-          );
-        }
-
-        if (
-          dishAllergens.some((allergen: string) =>
-            restrictedAllergens.includes(allergen)
-          )
-        ) {
-          throw new Error(`${item.name} contains a restricted allergen`);
-        }
-      }
-
-      const total = items.reduce(
-        (sum: number, item: { price: number; quantity: number }) =>
-          sum + Number(item.price) * Number(item.quantity),
-        0
-      );
-
-      if (total > 2000 && highValueConfirmed !== true) {
-        throw new Error(
-          "This order exceeds ₹2,000. Please ask the user for a separate explicit confirmation before placing it."
-        );
-      }
-
-      const orderId = randomUUID();
-
-      await client.query(
-        `INSERT INTO orders
-           (id, user_id, cart_id, status, total_amount, updated_at)
-         VALUES ($1, $2, $3, 'placed', $4, NOW())`,
-        [orderId, user.sub, confirmation.cart_id, total]
-      );
-
-      for (const item of items) {
-        await client.query(
-          `INSERT INTO order_items
-             (id, order_id, dish_id, dish_name, quantity, unit_price)
-           VALUES ($1, $2, $3, $4, $5, $6)`,
-          [
-            randomUUID(),
-            orderId,
-            item.dish_id,
-            item.name,
-            item.quantity,
-            item.price,
-          ]
-        );
-      }
-
-      await client.query(
-        `UPDATE confirmations
-         SET used_at = NOW()
-         WHERE id = $1`,
-        [confirmationId]
-      );
-
-      await client.query(
-        `UPDATE carts
-         SET status = 'ordered', updated_at = NOW()
-         WHERE id = $1`,
-        [confirmation.cart_id]
-      );
-
-      await client.query("COMMIT");
-      transactionStarted = false;
+      const result = await placeOrder({
+        userId: user.sub,
+        confirmationId,
+        budgetConfirmed: budgetConfirmed === true,
+        highValueConfirmed: highValueConfirmed === true,
+      });
 
       return {
-        content: [{
-          type: "text" as const,
-          text: JSON.stringify({
-            success: true,
-            message: "Your order has been placed successfully.",
-            orderId,
-            status: "placed",
-            total,
-            currency: "INR",
-          }),
-        }],
+        content: [
+          {
+            type: "text" as const,
+            text: JSON.stringify({
+              success: true,
+              message: "Your order has been placed successfully.",
+              orderId: result.orderId,
+              status: "placed",
+              total: result.totalAmount,
+              itemCount: result.itemCount,
+              currency: "INR",
+            }),
+          },
+        ],
       };
     } catch (error) {
-      if (transactionStarted) {
-        await client.query("ROLLBACK");
-      }
-
       console.error("MCP place_order failed:", error);
 
+      const message =
+        error instanceof PlaceOrderError
+          ? error.message
+          : "Unable to place your order";
+
+      const details =
+        error instanceof PlaceOrderError
+          ? error.details ?? {}
+          : {};
+
       return {
-        content: [{
-          type: "text" as const,
-          text: JSON.stringify({
-            success: false,
-            message:
-              error instanceof Error
-                ? error.message
-                : "Unable to place your order",
-          }),
-        }],
+        content: [
+          {
+            type: "text" as const,
+            text: JSON.stringify({
+              success: false,
+              message,
+              ...details,
+            }),
+          },
+        ],
         isError: true,
       };
-    } finally {
-      client.release();
     }
   }
 );
