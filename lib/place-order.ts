@@ -112,19 +112,12 @@ export async function placeOrder(
       );
     }
 
-    const expiryResult = await client.query(
-    `SELECT expires_at > NOW() AS valid
-    FROM confirmations
-    WHERE id = $1`,
-    [confirmation.id]
-    );
-
-    if (!expiryResult.rows[0]?.valid) {
-    throw new PlaceOrderError(
+    if (new Date(confirmation.expires_at).getTime() <= Date.now()) {
+      throw new PlaceOrderError(
         "Confirmation has expired",
         410,
         "CONFIRMATION_EXPIRED"
-    );
+      );
     }
 
     // Lock and validate the active cart.

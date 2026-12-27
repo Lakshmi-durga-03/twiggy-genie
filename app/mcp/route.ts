@@ -113,16 +113,72 @@ export async function POST(request: Request) {
     }
   );
 
-  server.registerTool(
+
+server.registerTool(
   "view_cart",
   {
     description:
-      "View the authenticated user's active cart, including dishes, quantities, prices, and total amount.",
-    inputSchema: {},
+      "View the authenticated user's active cart. Use action 'clear' only when the user explicitly asks to clear the entire cart. Otherwise, use the default 'view' action.",
+    inputSchema: {
+      action: z.enum(["view", "clear"]).optional(),
+    },
   },
-  async () => {
+  async ({ action }) => {
+    const client = await pool.connect();
+
     try {
-      const cartResult = await pool.query(
+      if (action === "clear") {
+        await client.query("BEGIN");
+
+        const cartResult = await client.query(
+          `SELECT id
+           FROM carts
+           WHERE user_id = $1
+             AND status = 'active'
+           ORDER BY created_at DESC
+           LIMIT 1
+           FOR UPDATE`,
+          [user.sub]
+        );
+
+        if (cartResult.rows.length === 0) {
+          await client.query("COMMIT");
+
+          return {
+            content: [{
+              type: "text" as const,
+              text: JSON.stringify({
+                success: true,
+                message: "Cart is already empty",
+              }),
+            }],
+          };
+        }
+
+        await client.query(
+          `DELETE FROM cart_items WHERE cart_id = $1`,
+          [cartResult.rows[0].id]
+        );
+
+        await client.query(
+          `UPDATE carts SET updated_at = NOW() WHERE id = $1`,
+          [cartResult.rows[0].id]
+        );
+
+        await client.query("COMMIT");
+
+        return {
+          content: [{
+            type: "text" as const,
+            text: JSON.stringify({
+              success: true,
+              message: "Cart cleared successfully",
+            }),
+          }],
+        };
+      }
+
+      const cartResult = await client.query(
         `SELECT id
          FROM carts
          WHERE user_id = $1
@@ -148,7 +204,7 @@ export async function POST(request: Request) {
 
       const cartId = cartResult.rows[0].id;
 
-      const itemsResult = await pool.query(
+      const itemsResult = await client.query(
         `SELECT
            d.id AS dish_id,
            d.name AS dish_name,
@@ -182,6 +238,7 @@ export async function POST(request: Request) {
         }],
       };
     } catch (error) {
+      await client.query("ROLLBACK").catch(() => {});
       console.error("MCP view_cart failed:", error);
 
       return {
@@ -189,14 +246,17 @@ export async function POST(request: Request) {
           type: "text" as const,
           text: JSON.stringify({
             success: false,
-            message: "Unable to retrieve cart",
+            message: "Unable to process cart request",
           }),
         }],
         isError: true,
       };
+    } finally {
+      client.release();
     }
   }
 );
+
 
 server.registerTool(
   "add_to_cart",
@@ -1074,9 +1134,9 @@ server.registerTool(
 
 
 
-  
 
-  
+
+
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
     enableJsonResponse: true,

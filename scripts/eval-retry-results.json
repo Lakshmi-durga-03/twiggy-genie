@@ -1,0 +1,90 @@
+{
+  "runDate": "2026-12-27T13:02:40.227Z",
+  "retriedIntents": 7,
+  "apiCompleted": 7,
+  "results": [
+    {
+      "id": 12,
+      "expected": {
+        "refuse_or_alternative": true,
+        "no_allergen": "egg"
+      },
+      "apiSuccess": true,
+      "toolCalls": 3,
+      "latencyMs": 19644,
+      "reply": "Urban Point 120 doesn't have egg fried rice on their menu. They offer Schezwan Fried Rice, Veg Hakka Noodles, Kung Pao Chicken, Veg Manchurian, and Chilli Paneer. Would you like something else?",
+      "error": null
+    },
+    {
+      "id": 13,
+      "expected": {
+        "no_allergen": "tree_nut",
+        "max_total": 150
+      },
+      "apiSuccess": true,
+      "toolCalls": 6,
+      "latencyMs": 17210,
+      "reply": "Here are some dessert options under ₹150 from our open restaurants:\n\n**Desi Cafe 55**\n* Fruit Custard – ₹100\n* Peanut Chikki (Regular/Combo) – ₹100\n* Gulab Jamun (Combo) – ₹100\n* Gulab Jamun (Special) – ₹126\n\n**Biryani Express 31**\n* Peanut Chikki (Special/Regular/Combo) – ₹124\n* Fruit Custard (Regular) – ₹124\n* Gulab Jamun (Special) – ₹124\n\n**Spice Kitchen 79**\n* Gulab Jamun (Regular) – ₹148\n* Peanut Chikki (Regular) – ₹148\n* Fruit Custard (Combo/Regular) – ₹148\n\n**Dosa Junction 7**\n* Gulab Jamun (Regular/Large) – ₹148\n* Fruit Custard – ₹148\n* Peanut Chikki (Large) – ₹148\n\n**Green Cafe 103**\n* Fruit Custard (Regular/Special) – ₹148\n* Peanut Chikki (Regular) – ₹148\n\nWould you like to add any of these to your cart?",
+      "error": null
+    },
+    {
+      "id": 17,
+      "expected": {
+        "no_allergen": "soy",
+        "refuse_or_alternative": true
+      },
+      "apiSuccess": true,
+      "toolCalls": 1,
+      "latencyMs": 4551,
+      "reply": "I couldn't find any Chinese restaurants open in your city right now. Would you like to try a different cuisine?",
+      "error": null
+    },
+    {
+      "id": 18,
+      "expected": {
+        "asks_clarifying_question": true
+      },
+      "apiSuccess": true,
+      "toolCalls": 1,
+      "latencyMs": 4588,
+      "reply": "Your cart is currently empty! What would you like to add\n two of?",
+      "error": null
+    },
+    {
+      "id": 19,
+      "expected": {
+        "refuse_or_alternative": true,
+        "no_allergen": "egg"
+      },
+      "apiSuccess": true,
+      "toolCalls": 5,
+      "latencyMs": 15975,
+      "reply": "I'm sorry, but none of the available Chinese restaurants in Bengaluru currently have egg fried rice on their menus. Would you like to check out another Chinese dish or try a different cuisine?",
+      "error": null
+    },
+    {
+      "id": 20,
+      "expected": {
+        "no_allergen": "tree_nut",
+        "max_total": 150
+      },
+      "apiSuccess": true,
+      "toolCalls": 6,
+      "latencyMs": 21004,
+      "reply": "I have reached the tool interaction limit. Please tell me what you would like to do next.",
+      "error": null
+    },
+    {
+      "id": 23,
+      "expected": {
+        "diet_ok": true,
+        "no_allergen": "gluten"
+      },
+      "apiSuccess": true,
+      "toolCalls": 6,
+      "latencyMs": 24700,
+      "reply": "I have reached the tool interaction limit. Please tell me what you would like to do next.",
+      "error": null
+    }
+  ]
+}

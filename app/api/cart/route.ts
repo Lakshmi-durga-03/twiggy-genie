@@ -387,4 +387,73 @@ export async function POST(request: NextRequest) {
     client.release();
   }
 }
+export async function DELETE(request: NextRequest) {
+  const sessionUser = await verifySession(request);
+  const bearerUser = sessionUser ? null : verifyToken(request);
+  const userId = sessionUser?.id ?? bearerUser?.sub;
+
+  if (!userId) {
+    return NextResponse.json(
+      { success: false, message: "Unauthorized" },
+      { status: 401 }
+    );
+  }
+
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const cartResult = await client.query(
+      `SELECT id
+       FROM carts
+       WHERE user_id = $1 AND status = 'active'
+       ORDER BY created_at DESC
+       LIMIT 1
+       FOR UPDATE`,
+      [userId]
+    );
+
+    if (cartResult.rows.length === 0) {
+      await client.query("COMMIT");
+
+      return NextResponse.json({
+        success: true,
+        message: "Cart is already empty",
+      });
+    }
+
+    const cartId = cartResult.rows[0].id;
+
+    await client.query(
+      `DELETE FROM cart_items
+       WHERE cart_id = $1`,
+      [cartId]
+    );
+
+    await client.query(
+      `UPDATE carts
+       SET updated_at = NOW()
+       WHERE id = $1`,
+      [cartId]
+    );
+
+    await client.query("COMMIT");
+
+    return NextResponse.json({
+      success: true,
+      message: "Cart cleared successfully",
+    });
+  } catch (error) {
+    await client.query("ROLLBACK");
+    console.error("Clear cart failed:", error);
+
+    return NextResponse.json(
+      { success: false, message: "Unable to clear cart" },
+      { status: 500 }
+    );
+  } finally {
+    client.release();
+  }
+}
 
