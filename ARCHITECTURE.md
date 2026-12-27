@@ -258,3 +258,31 @@ flowchart TD
 ```
 
 
+
+## 14. Design Decisions and Trade-offs
+
+### Next.js
+**Decision:** Use Next.js for the frontend and API routes.
+
+**Trade-off:** Keeping frontend and backend in one project simplifies development and deployment, but creates tighter coupling between application layers.
+
+### Neon PostgreSQL
+**Decision:** Use Neon PostgreSQL for persistent relational data.
+
+**Trade-off:** SQL provides structured relationships and data consistency, while requiring database connection and deployment configuration.
+
+### Model Context Protocol (MCP)
+**Decision:** Expose food-ordering operations through eight MCP tools.
+
+**Trade-off:** MCP enables integration with AI assistants, but requires careful tool schemas, authentication, validation, and confirmation handling.
+
+### Google Gemini API
+**Decision:** Use Gemini for conversational food-ordering interactions.
+
+**Trade-off:** It enables natural-language interaction, but depends on external API availability and requires validation of AI-generated actions.
+
+### Vercel
+**Decision:** Deploy the application using Vercel.
+
+**Trade-off:** It simplifies deployment and hosting, while introducing dependence on the hosting platform and its configuration.
+
