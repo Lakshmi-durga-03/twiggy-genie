@@ -459,7 +459,7 @@ server.registerTool(
   "get_menu",
   {
     description:
-      "Get available dishes from an open restaurant in the authenticated user's city. Enforce the user's diet and allergen restrictions.",
+      "Get available dishes from an open restaurant in the authenticated user's city. restaurantId MUST be the exact database UUID from the id field returned by search_restaurants. Never use a restaurant name, display number (such as R001), or invented ID. Enforce the user's diet and allergen restrictions.",
     inputSchema: {
       restaurantId: z.string().min(1),
       vegOnly: z.boolean().optional(),

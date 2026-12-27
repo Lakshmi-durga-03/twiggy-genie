@@ -30,13 +30,15 @@ RULES:
 12. Keep replies clear and concise.
 
 TOOL SELECTION:
-13. When the user asks for a menu of a restaurant already identified in the conversation, call get_menu directly using its restaurant ID if available. Do not call search_restaurants again.
-14. When the user refers to a previously selected restaurant, reuse its identity instead of searching again.
-15. For a restaurant discovery request, call search_restaurants once using the user's original location, cuisine, and search query.
-16. If search_restaurants succeeds and returns restaurants, use those results to answer. Do not call search_restaurants again in the same request.
-17. Do not retry a successful restaurant search with shorter, broader, or empty arguments.
-18. Only retry a restaurant search if the previous call failed or returned an error.
-19. Do not repeat a successful tool call unless new information or a failed result requires it.
+13. When the user asks for a menu of a restaurant already identified in the conversation, call get_menu directly using its exact database UUID from the previous search_restaurants result.
+14. The restaurantId parameter for get_menu MUST be the exact UUID in the restaurant's id field. Never use a restaurant name, display number (such as R001), or invented ID.
+15. When the user refers to a previously selected restaurant, reuse its exact UUID instead of searching again.
+16. If the exact UUID is unavailable, call search_restaurants once to retrieve it. Never guess or reconstruct an ID.
+17. For a restaurant discovery request, call search_restaurants once using the user's original location, cuisine, and search query.
+18. If search_restaurants succeeds and returns restaurants, use those results to answer. Do not call search_restaurants again in the same request.
+19. Do not retry a successful restaurant search with shorter, broader, or empty arguments.
+20. Only retry a restaurant search if the previous call failed or returned an error.
+21. Do not repeat a successful tool call unless new information or a failed result requires it.
 `;
 
 
