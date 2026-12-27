@@ -245,7 +245,7 @@ Sensitive configuration values are maintained through environment variables and 
 
 ### Architecture Diagram
 
-``mermaid
+```mermaid
 flowchart TD
     A[User] --> B[Next.js Frontend]
     B --> C[Next.js API Routes]
@@ -255,4 +255,4 @@ flowchart TD
     F --> G[Authentication and Validation]
     G --> H[PostgreSQL - Neon]
     H --> F
-``
+```
