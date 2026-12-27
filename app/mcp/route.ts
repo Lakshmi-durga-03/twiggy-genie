@@ -54,6 +54,8 @@ export async function POST(request: Request) {
             AND ($2::text IS NULL OR cuisine ILIKE '%' || $2 || '%')
             AND (
               $3::text IS NULL
+              OR LOWER(TRIM($3)) = LOWER(TRIM($1))
+              OR LOWER(TRIM($3)) IN ('restaurant', 'restaurants', 'food')
               OR name ILIKE '%' || $3 || '%'
               OR cuisine ILIKE '%' || $3 || '%'
             )
