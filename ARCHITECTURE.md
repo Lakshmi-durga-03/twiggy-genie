@@ -202,31 +202,31 @@ Orders exceeding â‚¹2,000 require a separate explicit confirmation.
 
 ```text
 twiggy-genie/
-â”œâ”€â”€ app/
-â”‚   â”œâ”€â”€ api/
-â”‚   â”‚   â”œâ”€â”€ auth/
-â”‚   â”‚   â”œâ”€â”€ cart/
-â”‚   â”‚   â”œâ”€â”€ chat/
-â”‚   â”‚   â”œâ”€â”€ confirm/
-â”‚   â”‚   â”œâ”€â”€ dishes/
-â”‚   â”‚   â”œâ”€â”€ eval/
-â”‚   â”‚   â”œâ”€â”€ health/
-â”‚   â”‚   â”œâ”€â”€ orders/
-â”‚   â”‚   â”œâ”€â”€ profile/
-â”‚   â”‚   â””â”€â”€ restaurants/
-â”‚   â”œâ”€â”€ mcp/
-â”‚   â”œâ”€â”€ globals.css
-â”‚   â”œâ”€â”€ layout.tsx
-â”‚   â””â”€â”€ page.tsx
-â”œâ”€â”€ db/
-â”‚   â””â”€â”€ schema.sql
-â”œâ”€â”€ lib/
-â”‚   â”œâ”€â”€ auth.ts
-â”‚   â”œâ”€â”€ db.ts
-â”‚   â””â”€â”€ session.ts
-â”œâ”€â”€ ARCHITECTURE.md
-â”œâ”€â”€ README.md
-â””â”€â”€ package.json
+├── app/
+│   ├── api/
+│   │   ├── auth/
+│   │   ├── cart/
+│   │   ├── chat/
+│   │   ├── confirm/
+│   │   ├── dishes/
+│   │   ├── eval/
+│   │   ├── health/
+│   │   ├── orders/
+│   │   ├── profile/
+│   │   └── restaurants/
+│   ├── mcp/
+│   ├── globals.css
+│   ├── layout.tsx
+│   └── page.tsx
+├── db/
+│   └── schema.sql
+├── lib/
+│   ├── auth.ts
+│   ├── db.ts
+│   └── session.ts
+├── ARCHITECTURE.md
+├── README.md
+└── package.json
 ```
 
 ## 13. Deployment
@@ -256,3 +256,5 @@ flowchart TD
     G --> H[PostgreSQL - Neon]
     H --> F
 ```
+
+
